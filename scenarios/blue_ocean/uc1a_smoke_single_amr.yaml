@@ -1,0 +1,109 @@
+# UC1a-Smoke — Material Handling (single-AMR slice)
+#
+# Smoke-test slice of UC1a: MiR-01 (MiR100) alone picks STORAGE_CART from
+# Storage-Pickup-Dock-01, transports it to LabAuto-Dropoff-Dock-01, drops it,
+# and returns to ChargingPoint-01. This corresponds to the flow documented in
+# docs/brianstorm/vda5050/blue_ocean_project_demo.md (the .md text describes
+# only this single-AMR slice — see the slide image for the full 6-AMR scope).
+#
+# Used to validate the full RES → Master → VDA5050Client Device pipeline
+# end-to-end before exercising the multi-AMR + forklift + palletizer
+# choreography in uc1a_full_six_amrs.yaml.
+#
+# NOTE on upstream divergence:
+#   docs/brianstorm/vda5050/vda5050MasterDeviceController/assign_order_request.yaml
+#   uses manufacturer="Reeman", serial_number="AMR1", and node_id
+#   "Reeman-ChargingPoint-01". The simulator standardised on MiR100
+#   (see ADR-0003 supersession note) and renamed the charger to vendor-neutral
+#   "ChargingPoint-01". Re-key the Order's header fields and the ChargingPoint
+#   node when using that example here.
+
+scenario_id: "blue-ocean-uc1a-smoke"
+description: "Single-AMR material handling smoke test, no infrastructure interaction."
+
+# References — relative to this file's directory.
+world: "./world.yaml"
+fleet: "./fleet.yaml"
+
+# Initial state — where everything starts at t=0.
+initial_state:
+  amrs:
+    - serial_number: "MiR-01"             # manufacturer "MiR" via fleet.yaml
+      pose_node: "ChargingPoint-01"
+      battery_percent: 92.0
+      mode: "CHARGING"                    # IDLE | MOVING | DOCKING | CHARGING | PAUSED — starts on the charger per PRD US-32
+      carried_load: null
+
+  loads:
+    - load_id: "cart-uc1a-001"
+      load_type: "STORAGE_CART"
+      visual_model: "assets/models/MiR/MiRCart.glb"
+      at_node: "Storage-Pickup-Dock-01"   # cart pre-staged at pickup dock
+
+  master_state: "READY"                   # see master_connection enum
+  res_connected: true
+
+# Stimulus — what the simulator injects to start the run.
+stimuli:
+  - at_t: 0.0
+    publisher: "RES"
+    topic: "/blue_ocean/assign_order_request"
+    # The Order payload mirrors
+    # docs/brianstorm/vda5050/vda5050MasterDeviceController/assign_order_request.yaml
+    # example 1, with header/manufacturer re-keyed to MiR/MiR-01 and the final
+    # node_id rewritten from "Reeman-ChargingPoint-01" to "ChargingPoint-01".
+    order:
+      header:
+        manufacturer: "MiR"
+        serial_number: "MiR-01"
+        version: "2.0.0"
+      order_id: "order-uc1a-2026-001"
+      order_update_id: 0
+      node_sequence:
+        - "Storage-Pickup-PreDock-01"
+        - "Storage-Pickup-Dock-01"        # actions: dock, pick STORAGE_CART, undock
+        - "LabAuto-Dropoff-PreDock-01"
+        - "LabAuto-Dropoff-Dock-01"       # actions: dock, drop, undock
+        - "ChargingPoint-01"              # action: startCharging
+
+# Expected outcome — the simulator passes the scenario when all are satisfied
+# within `time_budget_seconds`. The host emits a structured report regardless.
+expected_outcome:
+  time_budget_seconds: 120.0
+
+  amrs:
+    - serial_number: "MiR-01"
+      end_pose_node: "ChargingPoint-01"
+      end_mode: "CHARGING"
+      carried_load: null
+
+  loads:
+    - load_id: "cart-uc1a-001"
+      end_node: "LabAuto-Dropoff-Dock-01"
+
+  vda5050_signals:
+    - "assignment_results.decision == ACCEPTED"
+    - "order_status reaches FINISHED for order-uc1a-2026-001"
+    - "every node sequence_id 0..8 visited in order"
+    - "no instant_action_status FAILED"
+    - "no collision events emitted by sim host"
+
+# Optional perturbations — off by default; turn on individually for stress runs.
+perturbations:
+  obstacle_on_e1:
+    enabled: false
+    description: "Spawn obstacle on E1 at t=80s to force RES to issue pauseOrder/resumeOrder."
+    spawn_t: 80.0
+    despawn_t: 105.0
+    pose: { x: 2.0, y: 4.2 }
+
+  localization_noise:
+    enabled: false
+    description: "Inject Gaussian noise into MiR-01's published agvPosition (ground truth unchanged)."
+    sigma_xy_m: 0.05
+    sigma_theta_rad: 0.02
+
+  mqtt_bridge:
+    enabled: false
+    description: "Mirror MiR-01 onto the VDA5050 MQTT topic tree under uagv/v2/MiR/MiR-01/*."
+    broker_url: "tcp://localhost:1883"

@@ -1,0 +1,66 @@
+# rmf_fleet_msgs/msg/ModeRequest
+
+fleet_name: "demo_fleet"
+robot_name: "robot_01"
+mode:
+  mode: 3              # MODE_PAUSED (see RobotMode enum)
+  mode_request_id: 123 # a unique id you choose
+  performing_action: ""
+task_id: "ui_pause_001"
+parameters: []
+
+# rmf_fleet_msgs/msg/DestinationRequest
+
+fleet_name: "demo_fleet"
+robot_name: "robot_01"
+destination:
+  t:
+    sec: 1710692000
+    nanosec: 0
+  x: 10.0
+  y: -3.5
+  yaw: 1.57
+  obey_approach_speed_limit: false
+  approach_speed_limit: 0.0
+  level_name: "L1"
+  index: 42
+task_id: "ui_goto_001"
+
+# rmf_fleet_msgs/msg/PathRequest
+
+fleet_name: "demo_fleet"
+robot_name: "robot_01"
+path:
+- t:
+    sec: 1710692000
+    nanosec: 0
+  x: 1.0
+  y: 2.0
+  yaw: 0.0
+  obey_approach_speed_limit: false
+  approach_speed_limit: 0.0
+  level_name: "L1"
+  index: 10
+- t:
+    sec: 1710692005
+    nanosec: 0
+  x: 2.0
+  y: 2.5
+  yaw: 0.2
+  obey_approach_speed_limit: true
+  approach_speed_limit: 0.5
+  level_name: "L1"
+  index: 11
+task_id: "ui_path_001"
+
+# rmf_fleet_msgs/msg/PauseRequest
+
+fleet_name: "demo_fleet"
+robot_name: "robot_01"
+mode_request_id: 124
+
+# TYPE_PAUSE_IMMEDIATELY=0, TYPE_PAUSE_AT_CHECKPOINT=1, TYPE_RESUME=2
+type: 0
+
+# used when TYPE_PAUSE_AT_CHECKPOINT
+at_checkpoint: 0

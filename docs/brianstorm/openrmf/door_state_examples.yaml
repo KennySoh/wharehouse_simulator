@@ -1,0 +1,36 @@
+# rmf_door_msgs/msg/DoorState
+
+# Example 1: DoorA is closed
+door_time:
+  sec: 1710690001
+  nanosec: 0
+door_name: "DoorA"
+current_mode:
+  value: 0  # MODE_CLOSED
+
+---
+# Example 2: DoorA is moving
+door_time:
+  sec: 1710690002
+  nanosec: 0
+door_name: "DoorA"
+current_mode:
+  value: 1  # MODE_MOVING
+
+---
+# Example 3: DoorA is open
+door_time:
+  sec: 1710690003
+  nanosec: 0
+door_name: "DoorA"
+current_mode:
+  value: 2  # MODE_OPEN
+
+---
+# Example 4: DoorA is offline
+door_time:
+  sec: 1710690015
+  nanosec: 0
+door_name: "DoorA"
+current_mode:
+  value: 3  # MODE_OFFLINE

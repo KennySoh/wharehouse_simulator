@@ -1,0 +1,49 @@
+# Blue Ocean — fleet definition
+#
+# MVP scope: one MiR100 instance. Forklift and additional MiR instances are
+# deferred until a scenario actually exercises them.
+#
+# Visual model from Gazebo Fuel per ADR-0003:
+#   https://app.gazebosim.org/OpenRobotics/fuel/models/MiR100
+# Converted offline to glTF per ADR-0004.
+
+agvs:
+  - manufacturer: "MiR"
+    serial_number: "MiR-01"
+    type: "AMR"
+    model: "MiR100"
+    visual_model: "assets/models/MiR/MiR100.glb"
+    kinematic_class: "DIFF"            # VDA5050 v2.0 agvKinematic
+
+    geometry:
+      length: 0.89
+      width: 0.58
+      height: 0.352
+      load_position_z: 0.352
+
+    kinematics:
+      speed_max: 1.5
+      acceleration_max: 0.5
+      deceleration_max: 0.5
+      angular_speed_max: 1.2
+
+    load_handling:
+      supported_load_types: ["STORAGE_CART"]
+      max_load_mass: 100.0
+
+    supported_actions:
+      - "dock"
+      - "undock"
+      - "pick"
+      - "drop"
+      - "startCharging"
+      - "stopCharging"
+      - "pauseOrder"
+      - "resumeOrder"
+
+    charging:
+      type: "contactCharging"
+      compatible_charging_points: ["ChargingPoint-01"]
+      battery_capacity_wh: 720
+      battery_low_threshold_pct: 20.0
+      battery_full_threshold_pct: 95.0

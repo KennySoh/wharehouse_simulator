@@ -1,0 +1,134 @@
+# These are quick, copy/paste style examples based on open-rmf/next_gen_prototype.
+# The key idea: each robot has its own namespace, and the system can discover
+# participants (namespaces) and which optional components they support.
+
+# ---------------------------------------------------------------------------
+# 1) DISCOVERY (concept)
+#
+# The design doc describes `/destination/discovery` and `/plan/discovery`.
+# In the prototype msgs, the "Participant" message is:
+#   string name
+#   string[] components
+#
+# So discovery is typically a LIST of Participant entries (array), even if the
+# exact "ParticipantList" wrapper msg is still evolving.
+#
+# Below is an example "participant list" payload (conceptual).
+# ---------------------------------------------------------------------------
+
+# Topic: /destination/discovery
+participants:
+- name: "/demo_fleet/robot_01"
+  components:
+  - "goal"            # means this robot participates in ~/destination/goal
+  - "path"            # means this robot participates in ~/destination/path
+- name: "/demo_fleet/robot_02"
+  components:
+  - "path"
+
+---
+# Topic: /plan/discovery
+participants:
+- name: "/demo_fleet/robot_01"
+  components:
+  - "release"         # means this robot participates in ~/plan/release
+  - "safe_zone"       # means this robot participates in ~/plan/safe_zone
+- name: "/demo_fleet/robot_02"
+  components:
+  - "release"
+
+# ---------------------------------------------------------------------------
+# 2) PER-ROBOT DESTINATION (robot namespace + base topic)
+#
+# Message: rmf_prototype_msgs/msg/Destination
+# Fields:
+#   DestinationConstraints constraints
+#   builtin_interfaces/Time timestamp
+#   unique_identifier_msgs/UUID session
+#   unique_identifier_msgs/UUID detour_for_goal
+#
+# We'll keep constraints minimal here (implementation-specific).
+# ---------------------------------------------------------------------------
+
+---
+# Topic: /demo_fleet/robot_01/destination
+constraints: {}   # placeholder: depends on DestinationConstraints.msg content
+timestamp:
+  sec: 1710693000
+  nanosec: 0
+session:
+  uuid: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+detour_for_goal:
+  uuid: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---
+# Topic: /demo_fleet/robot_02/destination
+constraints: {}
+timestamp:
+  sec: 1710693001
+  nanosec: 0
+session:
+  uuid: [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]
+detour_for_goal:
+  uuid: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+# ---------------------------------------------------------------------------
+# 3) PER-ROBOT PLAN (system output to robot)
+#
+# Message: rmf_prototype_msgs/msg/Plan
+# Fields:
+#   Waypoint[] waypoints
+#   builtin_interfaces/Time start_time
+#   PlanId plan_id
+#   string workflow
+#
+# We'll keep waypoints minimal (empty) because Waypoint.msg is large; the important
+# copy/paste structure is the plan_id and start_time.
+# ---------------------------------------------------------------------------
+
+---
+# Topic: /demo_fleet/robot_01/plan
+waypoints: []     # placeholder
+start_time:
+  sec: 1710693002
+  nanosec: 0
+plan_id:
+  # PlanId.msg structure not shown here; placeholder to illustrate nesting
+  # (you would fill this with the actual PlanId fields)
+  placeholder: true
+workflow: ""
+
+# ---------------------------------------------------------------------------
+# 4) PER-ROBOT PROGRESS (robot output while executing plan)
+#
+# Message: rmf_prototype_msgs/msg/Progress
+# Fields:
+#   float32 progress
+#   uint64 reached_waypoint
+#   uint64 target_waypoint
+#   GraphElementKey[] reached_keys
+#   PlanId plan_id
+# ---------------------------------------------------------------------------
+
+---
+# Topic: /demo_fleet/robot_01/plan/progress
+progress: 0.35
+reached_waypoint: 2
+target_waypoint: 3
+reached_keys: []     # placeholder
+plan_id:
+  placeholder: true  # should match the current posted /plan's plan_id
+
+# ---------------------------------------------------------------------------
+# 5) SESSION REFRESH (robot or module requests a new session)
+#
+# Message: rmf_prototype_msgs/msg/SessionRefresh
+# Fields:
+#   string requested_by
+#   string reason
+# ---------------------------------------------------------------------------
+
+---
+# Topic: /demo_fleet/robot_01/destination/session_refresh
+requested_by: "plan_executor"
+reason: "Lost localization; requesting new destination session"

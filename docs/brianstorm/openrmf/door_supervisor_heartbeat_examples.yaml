@@ -1,0 +1,29 @@
+# rmf_door_msgs/msg/SupervisorHeartbeat
+# Includes rmf_door_msgs/msg/DoorSessions and rmf_door_msgs/msg/Session
+
+# Example 1: DoorA has one active session, DoorB has none
+all_sessions:
+  - door_name: "DoorA"
+    sessions:
+      - request_time:
+          sec: 1710690000
+          nanosec: 0
+        requester_id: "fa_session_123"
+  - door_name: "DoorB"
+    sessions: []
+
+---
+# Example 2: Multiple active sessions across doors
+all_sessions:
+  - door_name: "DoorA"
+    sessions:
+      - request_time:
+          sec: 1710690100
+          nanosec: 0
+        requester_id: "fa_session_456"
+  - door_name: "DoorC"
+    sessions:
+      - request_time:
+          sec: 1710690105
+          nanosec: 0
+        requester_id: "maintenance_supervisor"

@@ -1,0 +1,63 @@
+# rmf_lift_msgs/msg/LiftState
+
+# Example 1: LiftA is idle at L1, doors closed, in AGV mode, no active session
+lift_time:
+  sec: 1710690200
+  nanosec: 0
+lift_name: "LiftA"
+available_floors: ["L1", "L2", "L3"]
+current_floor: "L1"
+destination_floor: ""
+door_state: 0            # DOOR_CLOSED
+motion_state: 0          # MOTION_STOPPED
+available_modes: [1, 2]  # MODE_HUMAN, MODE_AGV
+current_mode: 2          # MODE_AGV
+session_id: ""
+
+
+---
+# Example 2: LiftA granted control to session, moving up from L1 to L2, doors closed
+lift_time:
+  sec: 1710690205
+  nanosec: 0
+lift_name: "LiftA"
+available_floors: ["L1", "L2", "L3"]
+current_floor: "L1"
+destination_floor: "L2"
+door_state: 0            # DOOR_CLOSED
+motion_state: 1          # MOTION_UP
+available_modes: [1, 2]
+current_mode: 2          # MODE_AGV
+session_id: "fa_session_123"
+
+
+---
+# Example 3: LiftA arrived at L2, stopped, doors open, session still active
+lift_time:
+  sec: 1710690212
+  nanosec: 0
+lift_name: "LiftA"
+available_floors: ["L1", "L2", "L3"]
+current_floor: "L2"
+destination_floor: "L2"
+door_state: 2            # DOOR_OPEN
+motion_state: 0          # MOTION_STOPPED
+available_modes: [1, 2]
+current_mode: 2          # MODE_AGV
+session_id: "fa_session_123"
+
+
+---
+# Example 4: LiftA is offline
+lift_time:
+  sec: 1710690220
+  nanosec: 0
+lift_name: "LiftA"
+available_floors: ["L1", "L2", "L3"]
+current_floor: ""
+destination_floor: ""
+door_state: 0            # DOOR_CLOSED (may be stale/unknown in real systems)
+motion_state: 3          # MOTION_UNKNOWN
+available_modes: [1, 2]
+current_mode: 4          # MODE_OFFLINE
+session_id: ""

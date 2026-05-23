@@ -1,0 +1,89 @@
+# Blue Ocean — world definition (RMF building.yaml style)
+#
+# Modelled after docs/brianstorm/openrmf/airport.building.yaml:
+#   - levels.<level>.vertices   →  RMF waypoint array: [x, y, z, name, props]
+#   - levels.<level>.lanes      →  RMF lane array:     [from, to, props]
+#
+# Properties use RMF type-tagged values: { key: [type_id, value] } where
+#   type_id 1=string, 2=int, 3=float, 4=bool.
+#
+# Departures from strict RMF, kept for hand-readability:
+#   - lanes reference vertices by name (RMF uses integer indices)
+#   - vertex `theta` is a project extension (RMF infers heading from lane geometry)
+#   - `floor.extents` is a project extension for viewer plane sizing
+# These are pure conveniences — a script can translate to strict RMF when needed.
+
+map_id: "blue_ocean_floor_1"
+
+levels:
+
+  L1:
+    elevation: 0.0
+
+    floor:
+      extents:
+        min: { x:  0.0, y: 0.0 }
+        max: { x: 14.0, y: 8.0 }
+
+    vertices:
+      # [x, y, z, name, properties]
+
+      - [7.0, 1.0, 0.0, "ChargingPoint-01",
+         { is_charger:        [4, true],
+           is_holding_point:  [4, true],
+           is_parking_spot:   [4, true],
+           spawn_robot_name:  [1, "MiR-01"],
+           spawn_robot_type:  [1, "MiR/MiR100"],
+           theta:             [3, 0.0] }]
+
+      - [2.0, 5.0, 0.0, "Storage-Pickup-PreDock-01",
+         { is_holding_point: [4, true],
+           theta:            [3, -1.5708] }]
+
+      - [2.0, 3.5, 0.0, "Storage-Pickup-Dock-01",
+         { dock_name:         [1, "storage_pickup_01"],
+           pickup_dispenser:  [1, "storage_cart_dispenser"],
+           is_holding_point:  [4, true],
+           station_type:      [1, "storagePickup"],
+           theta:             [3, -1.5708] }]
+
+      - [12.0, 5.0, 0.0, "LabAuto-Dropoff-PreDock-01",
+         { is_holding_point: [4, true],
+           theta:            [3, 1.5708] }]
+
+      - [12.0, 6.5, 0.0, "LabAuto-Dropoff-Dock-01",
+         { dock_name:         [1, "lab_auto_dropoff_01"],
+           dropoff_ingestor:  [1, "lab_auto_ingestor"],
+           is_holding_point:  [4, true],
+           station_type:      [1, "labAutoDropoff"],
+           theta:             [3, 1.5708] }]
+
+    lanes:
+      # [from, to, properties]
+      # Mirrors the Blue Ocean lanes from airport.building.yaml (graph_idx 10):
+      #   1297→1298, 1298→1299, 1298→1300, 1300→1301, 1297→1300
+
+      - ["ChargingPoint-01", "Storage-Pickup-PreDock-01",
+         { bidirectional: [4, true], graph_idx: [2, 10],
+           max_speed: [3, 1.2], orientation: [1, ""] }]
+
+      - ["Storage-Pickup-PreDock-01", "Storage-Pickup-Dock-01",
+         { bidirectional:     [4, true], graph_idx: [2, 10],
+           max_speed:         [3, 0.5],  orientation: [1, ""],
+           rotation_allowed:  [4, false] }]
+
+      - ["Storage-Pickup-PreDock-01", "LabAuto-Dropoff-PreDock-01",
+         { bidirectional: [4, true], graph_idx: [2, 10],
+           max_speed: [3, 1.0], orientation: [1, ""] }]
+
+      - ["LabAuto-Dropoff-PreDock-01", "LabAuto-Dropoff-Dock-01",
+         { bidirectional:     [4, true], graph_idx: [2, 10],
+           max_speed:         [3, 0.5],  orientation: [1, ""],
+           rotation_allowed:  [4, false] }]
+
+      - ["ChargingPoint-01", "LabAuto-Dropoff-PreDock-01",
+         { bidirectional: [4, true], graph_idx: [2, 10],
+           max_speed: [3, 1.2], orientation: [1, ""] }]
+
+    doors: []
+    walls: []

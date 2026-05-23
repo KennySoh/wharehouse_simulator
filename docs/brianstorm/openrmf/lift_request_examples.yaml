@@ -1,0 +1,23 @@
+# rmf_lift_msgs/msg/LiftRequest
+
+# Example 1: Request AGV mode session and go to L2 (doors open when stopped in AGV mode)
+lift_name: "LiftA"
+request_time:
+  sec: 1710690201
+  nanosec: 0
+session_id: "fa_session_123"
+request_type: 1          # REQUEST_AGV_MODE
+destination_floor: "L2"
+door_state: 2            # DOOR_OPEN
+
+
+---
+# Example 2: End session
+lift_name: "LiftA"
+request_time:
+  sec: 1710690225
+  nanosec: 0
+session_id: "fa_session_123"
+request_type: 0          # REQUEST_END_SESSION
+destination_floor: ""
+door_state: 0            # DOOR_CLOSED

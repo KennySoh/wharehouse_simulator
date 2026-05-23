@@ -1,0 +1,17 @@
+[project]
+name = "sim_host"
+version = "0.1.0"
+description = "Warehouse simulator host process — owns ground-truth world state and broadcasts to viewers."
+requires-python = ">=3.10"
+dependencies = [
+  "pyyaml>=6.0",
+  "websockets>=12.0",
+  "aiomqtt>=2.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["sim_host*"]

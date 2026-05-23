@@ -1,0 +1,43 @@
+# rmf_fleet_msgs/msg/RobotState
+
+name: "robot_01"
+model: "turtlebot4"
+task_id: "delivery_task_42"
+seq: 101
+mode:
+  mode: 2                 # MODE_MOVING
+  mode_request_id: 9001
+  performing_action: ""
+battery_percent: 76.5
+location:
+  t:
+    sec: 1710691000
+    nanosec: 250000000
+  x: 12.34
+  y: -5.67
+  yaw: 1.5708
+  obey_approach_speed_limit: false
+  approach_speed_limit: 0.0
+  level_name: "L1"
+  index: 120
+path:
+- t:
+    sec: 1710691000
+    nanosec: 250000000
+  x: 12.34
+  y: -5.67
+  yaw: 1.5708
+  obey_approach_speed_limit: false
+  approach_speed_limit: 0.0
+  level_name: "L1"
+  index: 120
+- t:
+    sec: 1710691003
+    nanosec: 0
+  x: 13.10
+  y: -5.20
+  yaw: 1.5708
+  obey_approach_speed_limit: true
+  approach_speed_limit: 0.5
+  level_name: "L1"
+  index: 121

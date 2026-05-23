@@ -1,0 +1,20 @@
+# rmf_door_msgs/msg/DoorRequest
+
+# Example 1: Request DoorA to open
+request_time:
+  sec: 1710690000
+  nanosec: 0
+requester_id: "fa_session_123"
+door_name: "DoorA"
+requested_mode:
+  value: 2  # MODE_OPEN
+
+---
+# Example 2: Request DoorA to close
+request_time:
+  sec: 1710690010
+  nanosec: 0
+requester_id: "fa_session_123"
+door_name: "DoorA"
+requested_mode:
+  value: 0  # MODE_CLOSED

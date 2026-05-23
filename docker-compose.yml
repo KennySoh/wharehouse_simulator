@@ -1,0 +1,29 @@
+services:
+  sim_host:
+    build:
+      context: .
+      dockerfile: sim_host/Dockerfile
+    container_name: warehouse_sim_host
+    ports:
+      - "8765:8765"
+    volumes:
+      # Mount source read-only so code changes need only a `docker compose restart sim_host`,
+      # not a `docker compose build`. Editable install resolves to these paths.
+      - ./sim_host:/app/sim_host:ro
+      - ./scenarios:/app/scenarios:ro
+
+  viewer:
+    build:
+      context: .
+      dockerfile: viewer/Dockerfile
+    container_name: warehouse_viewer
+    ports:
+      - "5173:5173"
+    volumes:
+      # Vite hot-reloads on these. node_modules stays inside the container.
+      - ./viewer/src:/app/src
+      - ./viewer/index.html:/app/index.html
+      - ./viewer/vite.config.ts:/app/vite.config.ts
+      - ./viewer/tsconfig.json:/app/tsconfig.json
+    depends_on:
+      - sim_host
