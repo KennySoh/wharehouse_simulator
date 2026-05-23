@@ -1,0 +1,73 @@
+# UC1a-Swarm — 20 MiR100 AMRs on the Blue Ocean floor
+#
+# Interactive demo scenario: 20 AMRs spawn in a back-wall grid, all IDLE.
+# Dispatch each via the viewer's Order Builder. No stimuli, no
+# expected_outcome — this scenario is for visual exploration, not
+# automated verification.
+
+scenario_id: "blue-ocean-uc1a-swarm-20"
+description: "Twenty MiR100s lined up along the back wall; dispatch each via the Order Builder."
+
+world: "./world.yaml"
+fleet: "./fleet_swarm.yaml"
+
+initial_state:
+  amrs:
+    # Two rows of ten along the back of the warehouse, 1.2 m spacing.
+    - { serial_number: "MiR-01", x:  0.7, y: 7.5, theta: -1.5708, battery_percent: 95.0, mode: "IDLE" }
+    - { serial_number: "MiR-02", x:  2.0, y: 7.5, theta: -1.5708, battery_percent: 92.0, mode: "IDLE" }
+    - { serial_number: "MiR-03", x:  3.3, y: 7.5, theta: -1.5708, battery_percent: 88.0, mode: "IDLE" }
+    - { serial_number: "MiR-04", x:  4.6, y: 7.5, theta: -1.5708, battery_percent: 84.0, mode: "IDLE" }
+    - { serial_number: "MiR-05", x:  5.9, y: 7.5, theta: -1.5708, battery_percent: 80.0, mode: "IDLE" }
+    - { serial_number: "MiR-06", x:  7.2, y: 7.5, theta: -1.5708, battery_percent: 76.0, mode: "IDLE" }
+    - { serial_number: "MiR-07", x:  8.5, y: 7.5, theta: -1.5708, battery_percent: 72.0, mode: "IDLE" }
+    - { serial_number: "MiR-08", x:  9.8, y: 7.5, theta: -1.5708, battery_percent: 68.0, mode: "IDLE" }
+    - { serial_number: "MiR-09", x: 11.1, y: 7.5, theta: -1.5708, battery_percent: 64.0, mode: "IDLE" }
+    - { serial_number: "MiR-10", x: 12.4, y: 7.5, theta: -1.5708, battery_percent: 60.0, mode: "IDLE" }
+    - { serial_number: "MiR-11", x:  0.7, y: 6.6, theta: -1.5708, battery_percent: 95.0, mode: "IDLE" }
+    - { serial_number: "MiR-12", x:  2.0, y: 6.6, theta: -1.5708, battery_percent: 92.0, mode: "IDLE" }
+    - { serial_number: "MiR-13", x:  3.3, y: 6.6, theta: -1.5708, battery_percent: 88.0, mode: "IDLE" }
+    - { serial_number: "MiR-14", x:  4.6, y: 6.6, theta: -1.5708, battery_percent: 84.0, mode: "IDLE" }
+    - { serial_number: "MiR-15", x:  5.9, y: 6.6, theta: -1.5708, battery_percent: 80.0, mode: "IDLE" }
+    - { serial_number: "MiR-16", x:  7.2, y: 6.6, theta: -1.5708, battery_percent: 76.0, mode: "IDLE" }
+    - { serial_number: "MiR-17", x:  8.5, y: 6.6, theta: -1.5708, battery_percent: 72.0, mode: "IDLE" }
+    - { serial_number: "MiR-18", x:  9.8, y: 6.6, theta: -1.5708, battery_percent: 68.0, mode: "IDLE" }
+    - { serial_number: "MiR-19", x: 11.1, y: 6.6, theta: -1.5708, battery_percent: 64.0, mode: "IDLE" }
+    - { serial_number: "MiR-20", x: 12.4, y: 6.6, theta: -1.5708, battery_percent: 60.0, mode: "IDLE" }
+
+  loads: []
+  master_state: "READY"
+  res_connected: true
+
+# Template stimulus — `auto_fire: false` means it doesn't fire on start,
+# but the viewer's Dispatch UC1a button uses it as the order template.
+# The handler retargets `header.serial_number` to whichever AMR is focused.
+stimuli:
+  - id: "uc1a"
+    template: true
+    auto_fire: false
+    at_t: 0.0
+    publisher: "RES"
+    topic: "/blue_ocean/assign_order_request"
+    order:
+      header:
+        manufacturer: "MiR"
+        serial_number: "MiR-01"
+        version: "2.0.0"
+      order_id: "swarm-uc1a-template"
+      order_update_id: 0
+      node_sequence:
+        - "Storage-Pickup-PreDock-01"
+        - "Storage-Pickup-Dock-01"
+        - "LabAuto-Dropoff-PreDock-01"
+        - "LabAuto-Dropoff-Dock-01"
+        - "ChargingPoint-01"
+
+# No automated expected_outcome — this scenario is interactive.
+expected_outcome:
+  time_budget_seconds: 600.0
+
+perturbations:
+  obstacle_on_e1:      { enabled: false }
+  localization_noise:  { enabled: false }
+  mqtt_bridge:         { enabled: false }

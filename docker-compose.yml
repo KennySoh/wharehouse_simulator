@@ -6,6 +6,9 @@ services:
     container_name: warehouse_sim_host
     ports:
       - "8765:8765"
+    environment:
+      # Swap to uc1a_swarm_20_amrs.yaml for the 20-AGV fleet view.
+      SCENARIO: ${SCENARIO:-scenarios/blue_ocean/uc1a_smoke_single_amr.yaml}
     volumes:
       # Mount source read-only so code changes need only a `docker compose restart sim_host`,
       # not a `docker compose build`. Editable install resolves to these paths.

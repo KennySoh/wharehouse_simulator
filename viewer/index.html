@@ -19,14 +19,9 @@
     letter-spacing: 0.02em;
   }
 
-  #hmi {
-    top: 12px; left: 12px;
-    min-width: 240px;
-  }
-  #hmi .head {
-    display: flex; justify-content: space-between; align-items: baseline;
-    margin-bottom: 6px;
-  }
+  /* ---- HMI -------------------------------------------------------------- */
+  #hmi { top: 12px; left: 12px; min-width: 260px; }
+  #hmi .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
   #hmi .serial { font-weight: 600; color: #ffffff; letter-spacing: 0.04em; }
   #hmi .mode {
     font-size: 10px; padding: 2px 7px; border-radius: 10px;
@@ -43,33 +38,34 @@
   #hmi .row .k { color: #7a8aa0; min-width: 64px; font-size: 11px; }
   #hmi .row .v { color: #e2e8ee; font-size: 11px; word-break: break-all; }
 
-  #hmi .battery {
-    display: flex; align-items: center; gap: 8px; margin-top: 8px;
-  }
-  #hmi .battery .bar {
-    flex: 1; height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; overflow: hidden;
-  }
-  #hmi .battery .fill {
-    height: 100%; background: #4dff7a; transition: width 0.4s ease, background 0.4s ease;
-  }
+  #hmi .battery { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  #hmi .battery .bar { flex: 1; height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; overflow: hidden; }
+  #hmi .battery .fill { height: 100%; background: #4dff7a; transition: width 0.4s ease, background 0.4s ease; }
   #hmi .battery.low .fill { background: #ff4d4d; }
   #hmi .battery .pct { font-size: 11px; color: #c9dff5; min-width: 42px; text-align: right; }
 
   #hmi .errors {
-    margin-top: 8px;
-    padding: 4px 8px;
-    background: rgba(255, 77, 77, 0.18);
-    color: #ff8e8e;
-    border-radius: 3px;
-    font-size: 11px;
-    display: none;
+    margin-top: 8px; padding: 4px 8px;
+    background: rgba(255, 77, 77, 0.18); color: #ff8e8e;
+    border-radius: 3px; font-size: 11px; display: none;
   }
   #hmi .errors.show { display: block; }
 
-  #controls {
-    top: 12px; right: 12px;
-    min-width: 200px;
+  #hmi select#focusSelect {
+    width: 100%; margin-top: 6px;
+    background: rgba(10, 14, 18, 0.5); color: #e2e8ee;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 3px; padding: 4px 6px;
+    font-family: inherit; font-size: 11px;
   }
+  #hmi .fleet-summary {
+    margin-top: 6px; font-size: 11px; color: #7a8aa0;
+    display: flex; justify-content: space-between;
+  }
+  #hmi .fleet-summary b { color: #c9dff5; font-weight: 600; }
+
+  /* ---- Controls --------------------------------------------------------- */
+  #controls { top: 12px; right: 12px; min-width: 200px; }
   #controls .master {
     display: flex; justify-content: space-between; align-items: center;
     font-size: 11px; color: #a0afbe; margin-bottom: 8px;
@@ -79,51 +75,124 @@
     background: #666; margin-right: 6px; vertical-align: middle;
     box-shadow: 0 0 6px transparent;
   }
-  #controls .master .dot.READY { background: #4dff7a; box-shadow: 0 0 6px #4dff7a; }
+  #controls .master .dot.READY    { background: #4dff7a; box-shadow: 0 0 6px #4dff7a; }
   #controls .master .dot.DEGRADED { background: #ffa64d; box-shadow: 0 0 6px #ffa64d; }
   #controls .master .dot.STARTING { background: #4fb6ff; box-shadow: 0 0 6px #4fb6ff; }
 
   #controls button {
-    width: 100%;
-    padding: 9px 12px;
-    background: rgba(79, 182, 255, 0.18);
-    color: #4fb6ff;
-    border: 1px solid rgba(79, 182, 255, 0.32);
-    border-radius: 4px;
-    font-family: inherit;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease, transform 0.05s ease;
+    width: 100%; padding: 9px 12px;
+    background: rgba(79, 182, 255, 0.18); color: #4fb6ff;
+    border: 1px solid rgba(79, 182, 255, 0.32); border-radius: 4px;
+    font-family: inherit; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    cursor: pointer; transition: background 0.15s ease, color 0.15s ease, transform 0.05s ease;
   }
   #controls button:hover  { background: rgba(79, 182, 255, 0.28); color: #ffffff; }
   #controls button:active { transform: translateY(1px); }
   #controls button:disabled {
-    background: rgba(160, 175, 190, 0.08);
-    color: #6c7a8c;
-    border-color: rgba(160, 175, 190, 0.15);
-    cursor: not-allowed;
+    background: rgba(160, 175, 190, 0.08); color: #6c7a8c;
+    border-color: rgba(160, 175, 190, 0.15); cursor: not-allowed;
   }
   #controls .secondary {
     margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
   }
   #controls .secondary button {
-    background: rgba(160, 175, 190, 0.06);
-    color: #a0afbe;
-    border-color: rgba(160, 175, 190, 0.18);
-    padding: 6px 8px;
+    background: rgba(160, 175, 190, 0.06); color: #a0afbe;
+    border-color: rgba(160, 175, 190, 0.18); padding: 6px 8px;
   }
   #controls .secondary button:hover { background: rgba(160, 175, 190, 0.14); color: #ffffff; }
 
+  /* ---- Order Builder ---------------------------------------------------- */
+  #orderBuilder {
+    top: 12px; left: 50%; transform: translateX(-50%);
+    min-width: 380px; max-width: 480px;
+    transition: max-height 0.25s ease, padding 0.25s ease, opacity 0.25s ease;
+    max-height: 700px;
+  }
+  #orderBuilder.collapsed { max-height: 38px; overflow: hidden; opacity: 0.6; }
+  #orderBuilder.collapsed .ob-body { display: none; }
+
+  #orderBuilder .ob-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  #orderBuilder .ob-head .title {
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #c9dff5;
+  }
+  #orderBuilder .ob-head button {
+    background: none; border: none; color: #7a8aa0; cursor: pointer;
+    font-family: inherit; font-size: 11px;
+  }
+  #orderBuilder .ob-head button:hover { color: #ffffff; }
+
+  #orderBuilder .ob-row { margin-bottom: 8px; }
+  #orderBuilder .ob-row .label { font-size: 10px; color: #7a8aa0; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+
+  #obNodeList {
+    display: flex; flex-wrap: wrap; gap: 4px; max-height: 90px;
+    overflow-y: auto; padding: 4px;
+    background: rgba(10, 14, 18, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 3px;
+  }
+  .ob-node-pill {
+    font-family: inherit; font-size: 10px;
+    background: rgba(79, 182, 255, 0.10); color: #c9dff5;
+    border: 1px solid rgba(79, 182, 255, 0.22); border-radius: 12px;
+    padding: 3px 8px; cursor: pointer;
+  }
+  .ob-node-pill:hover { background: rgba(79, 182, 255, 0.20); color: #ffffff; }
+
+  #obSequence {
+    list-style: none; padding: 0; margin: 0;
+    min-height: 32px; padding: 4px;
+    background: rgba(10, 14, 18, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 3px;
+    counter-reset: seq;
+  }
+  #obSequence li {
+    counter-increment: seq;
+    padding: 3px 6px; font-size: 11px; color: #e2e8ee;
+    cursor: pointer; border-bottom: 1px dotted rgba(255, 255, 255, 0.04);
+  }
+  #obSequence li:hover { color: #ff8e8e; }
+  #obSequence li:before { content: counter(seq) ". "; color: #7a8aa0; }
+
+  #orderBuilder .ob-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  #orderBuilder .ob-actions button {
+    font-family: inherit; font-size: 11px; padding: 6px 8px;
+    background: rgba(160, 175, 190, 0.06); color: #a0afbe;
+    border: 1px solid rgba(160, 175, 190, 0.18); border-radius: 3px; cursor: pointer;
+  }
+  #orderBuilder .ob-actions button:hover { background: rgba(160, 175, 190, 0.14); color: #ffffff; }
+  #orderBuilder .ob-send-row { display: grid; grid-template-columns: 2fr 1fr; gap: 6px; margin-top: 6px; }
+  #obSendBtn {
+    font-family: inherit; font-size: 11px; padding: 8px;
+    background: rgba(77, 255, 122, 0.18); color: #4dff7a;
+    border: 1px solid rgba(77, 255, 122, 0.32); border-radius: 3px; cursor: pointer;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  #obSendBtn:hover { background: rgba(77, 255, 122, 0.28); color: #ffffff; }
+  #obReleaseNext {
+    font-family: inherit; font-size: 11px; padding: 8px;
+    background: rgba(255, 166, 77, 0.16); color: #ffa64d;
+    border: 1px solid rgba(255, 166, 77, 0.32); border-radius: 3px; cursor: pointer;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  #obReleaseNext:hover { background: rgba(255, 166, 77, 0.28); color: #ffffff; }
+
+  #orderBuilder .ob-base-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 6px;
+  }
+  #obBase { flex: 1; }
+  #obBaseLabel { color: #c9dff5; font-size: 11px; min-width: 50px; text-align: right; }
+
+  /* ---- Legend / status -------------------------------------------------- */
   #legend {
     position: fixed; bottom: 12px; left: 12px;
     padding: 8px 12px;
     background: rgba(10, 14, 18, 0.65);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 6px;
-    font-size: 11px;
-    line-height: 1.7;
+    border-radius: 6px; font-size: 11px; line-height: 1.7;
   }
 
   #vda5050 {
@@ -131,26 +200,17 @@
     padding: 8px 12px;
     background: rgba(10, 14, 18, 0.7);
     border: 1px solid rgba(79, 182, 255, 0.18);
-    border-radius: 6px;
-    font-size: 11px;
-    white-space: pre;
-    letter-spacing: 0.02em;
-    line-height: 1.6;
-    color: #c9dff5;
-    min-width: 240px;
+    border-radius: 6px; font-size: 11px;
+    white-space: pre; letter-spacing: 0.02em; line-height: 1.6;
+    color: #c9dff5; min-width: 240px;
   }
 
   #toast {
     position: fixed; top: 60%; left: 50%; transform: translate(-50%, -50%);
-    padding: 14px 22px;
-    border-radius: 6px;
-    font-size: 13px;
-    letter-spacing: 0.04em;
-    opacity: 0;
-    transition: opacity 0.4s ease;
-    pointer-events: none;
-    z-index: 10;
-    border: 1px solid;
+    padding: 14px 22px; border-radius: 6px;
+    font-size: 13px; letter-spacing: 0.04em;
+    opacity: 0; transition: opacity 0.4s ease; pointer-events: none;
+    z-index: 10; border: 1px solid;
   }
   #toast.show { opacity: 1; }
   #toast.accepted { background: rgba(77, 255, 122, 0.18); color: #4dff7a; border-color: rgba(77, 255, 122, 0.4); }
@@ -158,22 +218,29 @@
   #toast.info     { background: rgba(79, 182, 255, 0.18); color: #4fb6ff; border-color: rgba(79, 182, 255, 0.4); }
 
   .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: middle; border-radius: 2px; box-shadow: 0 0 6px currentColor; }
+  .swatch.dashed { box-shadow: none; border: 1px dashed currentColor; background: transparent !important; }
 
   .node-label {
     font: 10px ui-monospace, "SF Mono", Consolas, monospace;
-    color: #cad8e6;
-    background: rgba(10, 14, 18, 0.78);
+    color: #cad8e6; background: rgba(10, 14, 18, 0.78);
     border: 1px solid rgba(255, 255, 255, 0.10);
-    padding: 2px 6px;
-    border-radius: 3px;
-    white-space: nowrap;
-    pointer-events: none;
+    padding: 2px 6px; border-radius: 3px;
+    white-space: nowrap; pointer-events: none;
     transform: translateY(-100%);
     letter-spacing: 0.02em;
+  }
+  .amr-label {
+    font: 9px ui-monospace, "SF Mono", Consolas, monospace;
+    color: #ffffff; background: rgba(10, 14, 18, 0.85);
+    border: 1px solid rgba(79, 182, 255, 0.4);
+    padding: 1px 5px; border-radius: 2px;
+    white-space: nowrap; pointer-events: none;
+    letter-spacing: 0.04em;
   }
 </style>
 </head>
 <body>
+
 <div id="hmi" class="panel">
   <div class="head">
     <span class="serial" id="hmiSerial">—</span>
@@ -188,6 +255,11 @@
     <span class="pct" id="hmiBatteryPct">—</span>
   </div>
   <div class="errors" id="hmiErrors"></div>
+  <select id="focusSelect"></select>
+  <div class="fleet-summary">
+    <span>fleet: <b id="fleetOnboard">0</b> / <b id="fleetCount">0</b> onboard</span>
+    <span style="color:#6c7a8c">click an AMR to focus</span>
+  </div>
 </div>
 
 <div id="controls" class="panel">
@@ -202,12 +274,48 @@
   </div>
 </div>
 
+<div id="orderBuilder" class="panel">
+  <div class="ob-head">
+    <span class="title">VDA5050 Order Builder</span>
+    <button id="obToggle">collapse</button>
+  </div>
+  <div class="ob-body">
+    <div class="ob-row">
+      <div class="label">click nodes to add to the sequence</div>
+      <div id="obNodeList"></div>
+    </div>
+    <div class="ob-row">
+      <div class="label">sequence (click to remove)</div>
+      <ol id="obSequence"></ol>
+    </div>
+    <div class="ob-row">
+      <div class="label">base / horizon split (released nodes)</div>
+      <div class="ob-base-row">
+        <input type="range" id="obBase" min="0" max="0" step="1" value="0" />
+        <span id="obBaseLabel">0 / 0</span>
+      </div>
+    </div>
+    <div class="ob-actions">
+      <button id="obPresetUc1a">preset: full UC1a</button>
+      <button id="obClear">clear sequence</button>
+    </div>
+    <div class="ob-send-row">
+      <button id="obSendBtn">Send Order</button>
+      <button id="obReleaseNext">Release next →</button>
+    </div>
+  </div>
+</div>
+
 <div id="legend">
-  <div><span class="swatch" style="background:#4fb6ff;color:#4fb6ff"></span>MiR-01 (target ring)</div>
+  <div><span class="swatch" style="background:#4fb6ff;color:#4fb6ff"></span>AMR (selected = white ring)</div>
   <div><span class="swatch" style="background:#ffb979;color:#ffb979"></span>Storage cart</div>
   <div><span class="swatch" style="background:#ff4d4d;color:#ff4d4d"></span>Dock</div>
   <div><span class="swatch" style="background:#ffa64d;color:#ffa64d"></span>Pre-Dock</div>
   <div><span class="swatch" style="background:#4dff7a;color:#4dff7a"></span>Charger</div>
+  <div style="border-top:1px solid rgba(255,255,255,0.08);margin-top:4px;padding-top:4px"></div>
+  <div><span class="swatch" style="background:#4fb6ff;color:#4fb6ff"></span>order: base (released)</div>
+  <div><span class="swatch dashed" style="color:#4fb6ff"></span>order: horizon (unreleased)</div>
+  <div><span class="swatch" style="background:#556070;color:#556070"></span>order: visited</div>
   <div style="margin-top:4px;color:#7a8aa0;font-size:10px">LMB orbit · RMB pan · wheel zoom</div>
 </div>
 

@@ -16,6 +16,7 @@ import asyncio
 import json
 import os
 import sys
+import uuid
 from pathlib import Path
 
 import websockets
@@ -41,23 +42,26 @@ def load_scenario(scenario_path: Path) -> dict:
 async def stimulus_loop(bus: Bus, scenario: dict) -> None:
     """Fire scheduled stimuli onto the internal bus.
 
-    For the MVP we only support the one stimulus shape we ship —
-    assign_order_request. The same topic also accepts ad-hoc messages from
-    the viewer's dispatch button via inject_assign_order_request().
+    Stimuli with `auto_fire: false` are templates only — they're available
+    to the viewer's Dispatch UC1a button as a canned order shape, but they
+    don't auto-fire on sim host start.
     """
     for stim in scenario.get("stimuli", []):
+        if not stim.get("auto_fire", True):
+            continue
         at_t = float(stim.get("at_t", 0.0))
         if at_t > 0:
             await asyncio.sleep(at_t)
-        topic = stim["topic"].rsplit("/", 1)[-1]  # strip ROS-y prefix; bus uses bare names
+        topic = stim["topic"].rsplit("/", 1)[-1]
         message = {"order": stim["order"], "publisher": stim.get("publisher", "scenario")}
         bus.publish(topic, message)
 
 
-async def broadcast_loop(bus: Bus, amr: AMR, clients: set) -> None:
-    """Per-tick: publish AMR state on the bus AND ship it to viewer WS clients."""
+async def broadcast_loop(bus: Bus, amrs: list[AMR], clients: set) -> None:
+    """Per-tick: publish each AMR's state on the bus AND ship batched
+    snapshots to viewer WS clients. Batching keeps the per-tick WebSocket
+    write count constant even at 20 AGVs."""
     dt = 1.0 / BROADCAST_HZ
-    serial = amr.serial
 
     assignment_sub = bus.subscribe("assignment_results")
     asyncio.create_task(_forward_topic("assignment_event", assignment_sub, clients))
@@ -65,16 +69,32 @@ async def broadcast_loop(bus: Bus, amr: AMR, clients: set) -> None:
     master_conn_sub = bus.subscribe("master_connection")
     asyncio.create_task(_forward_topic("master_connection", master_conn_sub, clients))
 
-    while True:
-        vda_state = amr.vda5050_state()
-        bus.publish(f"state/{serial}", vda_state)
+    roster_sub = bus.subscribe("fleet_roster")
+    asyncio.create_task(_forward_topic("fleet_roster", roster_sub, clients))
 
-        snapshot_msg = json.dumps({"type": "state_update", "amr": amr.viewer_snapshot()})
-        vda_msg = json.dumps({"type": "vda5050_state", "state": vda_state})
+    # Forward each AMR's order publications so the viewer can render the
+    # node-by-node base / horizon path.
+    for amr in amrs:
+        order_sub = bus.subscribe(f"order/{amr.serial}")
+        asyncio.create_task(_forward_order(amr.serial, order_sub, clients))
+
+    while True:
+        viewer_snapshots = []
+        vda_states = []
+        for amr in amrs:
+            vda_state = amr.vda5050_state()
+            bus.publish(f"state/{amr.serial}", vda_state)
+            viewer_snapshots.append(amr.viewer_snapshot())
+            vda_states.append(vda_state)
+
+        batch = json.dumps({
+            "type": "state_batch",
+            "amrs": viewer_snapshots,
+            "vda5050": vda_states,
+        })
         for ws in list(clients):
             try:
-                await ws.send(snapshot_msg)
-                await ws.send(vda_msg)
+                await ws.send(batch)
             except websockets.ConnectionClosed:
                 clients.discard(ws)
         await asyncio.sleep(dt)
@@ -83,6 +103,16 @@ async def broadcast_loop(bus: Bus, amr: AMR, clients: set) -> None:
 async def _forward_topic(viewer_type: str, sub, clients: set) -> None:
     async for msg in sub:
         payload = json.dumps({"type": viewer_type, "payload": msg})
+        for ws in list(clients):
+            try:
+                await ws.send(payload)
+            except websockets.ConnectionClosed:
+                clients.discard(ws)
+
+
+async def _forward_order(serial: str, sub, clients: set) -> None:
+    async for msg in sub:
+        payload = json.dumps({"type": "order", "serial": serial, "payload": msg})
         for ws in list(clients):
             try:
                 await ws.send(payload)
@@ -100,13 +130,19 @@ def make_handler(bus: Bus, scenario: dict, clients: set):
                 "fleet": scenario["fleet_data"],
                 "initial_state": scenario["initial_state"],
             }))
-            # Replay retained master/connection state for late joiners.
             for topic, viewer_type in [
                 ("master_connection", "master_connection"),
+                ("fleet_roster",      "fleet_roster"),
             ]:
                 latest = bus.latest(topic)
                 if latest:
                     await ws.send(json.dumps({"type": viewer_type, "payload": latest}))
+            # Replay each AMR's last known order so a late-joining viewer
+            # sees the in-flight base/horizon path immediately.
+            for serial in [a["serial_number"] for a in scenario["initial_state"]["amrs"]]:
+                latest = bus.latest(f"order/{serial}")
+                if latest:
+                    await ws.send(json.dumps({"type": "order", "serial": serial, "payload": latest}))
 
             async for raw in ws:
                 try:
@@ -119,17 +155,54 @@ def make_handler(bus: Bus, scenario: dict, clients: set):
     return handler
 
 
+def _dispatch_template(scenario: dict) -> dict | None:
+    """Find a stimulus order to use as the Dispatch UC1a template.
+
+    Prefers one explicitly tagged `id: uc1a` or `template: true`; falls
+    back to the first stimulus with an order. Returns None if no template
+    exists.
+    """
+    stims = scenario.get("stimuli") or []
+    for stim in stims:
+        if stim.get("id") == "uc1a" or stim.get("template"):
+            return stim.get("order")
+    for stim in stims:
+        if "order" in stim:
+            return stim["order"]
+    return None
+
+
 async def _handle_viewer_message(bus: Bus, scenario: dict, msg: dict) -> None:
     mtype = msg.get("type")
     if mtype == "dispatch_uc1a":
-        # Equivalent to firing the scenario's at_t: 0 stimulus on demand.
-        for stim in scenario.get("stimuli", []):
-            if "order" in stim:
-                bus.publish("assign_order_request", {
-                    "order": stim["order"],
-                    "publisher": "viewer_dispatch",
-                })
-                return
+        # Re-issue the scenario's canonical order with a fresh orderId so the
+        # Master doesn't dedupe against the auto-fired stimulus from sim host
+        # startup. Same node_sequence, optionally retargeted to the AMR the
+        # user clicked / selected.
+        target_serial = msg.get("serial")
+        template = _dispatch_template(scenario)
+        if template is None:
+            return
+        order = {**template}
+        order["header"] = {**order.get("header", {})}
+        if target_serial:
+            order["header"]["serial_number"] = target_serial
+        order["order_id"] = f"dispatch-{uuid.uuid4().hex[:8]}"
+        order["order_update_id"] = 0
+        bus.publish("assign_order_request", {
+            "order": order,
+            "publisher": "viewer_dispatch",
+        })
+        return
+    elif mtype == "send_order":
+        # User-authored order from the Order Builder. The viewer hands us a
+        # ready-to-validate assign_order_request shape.
+        order = msg.get("order")
+        if order:
+            bus.publish("assign_order_request", {
+                "order": order,
+                "publisher": "viewer_builder",
+            })
     elif mtype == "instant_action":
         action = msg.get("action", {})
         serial = action.get("serial") or scenario["initial_state"]["amrs"][0]["serial_number"]
@@ -143,12 +216,15 @@ async def run(scenario: dict) -> None:
     loads = scenario["initial_state"].get("loads", [])
 
     master = VDA5050Master(bus, fleet, world, loads)
-    amr = AMR(bus, scenario)
+    amrs = [
+        AMR(bus, scenario, serial=a["serial_number"])
+        for a in scenario["initial_state"]["amrs"]
+    ]
 
     bridge_cfg = scenario.get("perturbations", {}).get("mqtt_bridge", {})
-    coros = [
+    coros: list = [
         master.run(),
-        amr.run(),
+        *[amr.run() for amr in amrs],
         stimulus_loop(bus, scenario),
     ]
     if bridge_cfg.get("enabled"):
@@ -156,15 +232,11 @@ async def run(scenario: dict) -> None:
         coros.append(bridge.run())
         print(f"sim_host: MQTT bridge enabled → {bridge.broker_url}", flush=True)
 
-    # Bind to all interfaces — required when the sim host runs inside docker
-    # and the browser connects via docker's port-forward (the proxy hits the
-    # container's external interface, not loopback). Localhost-only binds
-    # appear to work in local dev but RST under docker.
     host = os.environ.get("SIM_HOST_BIND", "0.0.0.0")
     clients: set = set()
     async with websockets.serve(make_handler(bus, scenario, clients), host, PORT):
-        print(f"sim_host listening on ws://{host}:{PORT}", flush=True)
-        coros.append(broadcast_loop(bus, amr, clients))
+        print(f"sim_host listening on ws://{host}:{PORT} ({len(amrs)} AMR{'s' if len(amrs) != 1 else ''})", flush=True)
+        coros.append(broadcast_loop(bus, amrs, clients))
         await asyncio.gather(*coros)
 
 

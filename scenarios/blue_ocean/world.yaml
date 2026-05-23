@@ -70,7 +70,15 @@ levels:
       - ["Storage-Pickup-PreDock-01", "Storage-Pickup-Dock-01",
          { bidirectional:     [4, true], graph_idx: [2, 10],
            max_speed:         [3, 0.5],  orientation: [1, ""],
-           rotation_allowed:  [4, false] }]
+           rotation_allowed:  [4, false],
+           # VDA5050 edge actions — fired on edge traversal. Raw list-of-dicts
+           # (not RMF type-tagged) for ergonomic editing.
+           actions: [
+             {type: "flashLight",
+              actionId: "flash-storage-approach",
+              blockingType: "NONE",
+              actionParameters: [{key: "duration", value: 2.5}]}
+           ] }]
 
       - ["Storage-Pickup-PreDock-01", "LabAuto-Dropoff-PreDock-01",
          { bidirectional: [4, true], graph_idx: [2, 10],
@@ -79,7 +87,13 @@ levels:
       - ["LabAuto-Dropoff-PreDock-01", "LabAuto-Dropoff-Dock-01",
          { bidirectional:     [4, true], graph_idx: [2, 10],
            max_speed:         [3, 0.5],  orientation: [1, ""],
-           rotation_allowed:  [4, false] }]
+           rotation_allowed:  [4, false],
+           actions: [
+             {type: "flashLight",
+              actionId: "flash-labauto-approach",
+              blockingType: "NONE",
+              actionParameters: [{key: "duration", value: 2.5}]}
+           ] }]
 
       - ["ChargingPoint-01", "LabAuto-Dropoff-PreDock-01",
          { bidirectional: [4, true], graph_idx: [2, 10],

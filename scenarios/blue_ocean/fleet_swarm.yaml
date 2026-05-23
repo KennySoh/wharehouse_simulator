@@ -1,0 +1,55 @@
+# Blue Ocean — 20-AMR swarm fleet
+#
+# Same MiR100 factsheet, replicated. Used by uc1a_swarm_20_amrs.yaml.
+
+agvs:
+  - &mir100
+    manufacturer: "MiR"
+    serial_number: "MiR-01"
+    type: "AMR"
+    model: "MiR100"
+    visual_model: "assets/models/MiR/MiR100.glb"
+    kinematic_class: "DIFF"
+    geometry:    { length: 0.89, width: 0.58, height: 0.352, load_position_z: 0.352 }
+    kinematics:  { speed_max: 1.5, acceleration_max: 0.5, deceleration_max: 0.5, angular_speed_max: 1.2 }
+    load_handling:    { supported_load_types: ["STORAGE_CART"], max_load_mass: 100.0 }
+    supported_actions: ["dock", "undock", "pick", "drop", "startCharging", "stopCharging", "pauseOrder", "resumeOrder"]
+    charging:    { type: "contactCharging", compatible_charging_points: ["ChargingPoint-01"], battery_capacity_wh: 720, battery_low_threshold_pct: 20.0, battery_full_threshold_pct: 95.0 }
+  - <<: *mir100
+    serial_number: "MiR-02"
+  - <<: *mir100
+    serial_number: "MiR-03"
+  - <<: *mir100
+    serial_number: "MiR-04"
+  - <<: *mir100
+    serial_number: "MiR-05"
+  - <<: *mir100
+    serial_number: "MiR-06"
+  - <<: *mir100
+    serial_number: "MiR-07"
+  - <<: *mir100
+    serial_number: "MiR-08"
+  - <<: *mir100
+    serial_number: "MiR-09"
+  - <<: *mir100
+    serial_number: "MiR-10"
+  - <<: *mir100
+    serial_number: "MiR-11"
+  - <<: *mir100
+    serial_number: "MiR-12"
+  - <<: *mir100
+    serial_number: "MiR-13"
+  - <<: *mir100
+    serial_number: "MiR-14"
+  - <<: *mir100
+    serial_number: "MiR-15"
+  - <<: *mir100
+    serial_number: "MiR-16"
+  - <<: *mir100
+    serial_number: "MiR-17"
+  - <<: *mir100
+    serial_number: "MiR-18"
+  - <<: *mir100
+    serial_number: "MiR-19"
+  - <<: *mir100
+    serial_number: "MiR-20"

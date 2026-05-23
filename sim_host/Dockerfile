@@ -19,4 +19,8 @@ COPY scenarios/ ./scenarios/
 RUN uv sync
 
 EXPOSE 8765
-CMD ["uv", "run", "python", "-m", "sim_host", "scenarios/blue_ocean/uc1a_smoke_single_amr.yaml"]
+
+# Scenario is parameterised so swarm / smoke variants pick up via env:
+#   docker compose run -e SCENARIO=scenarios/blue_ocean/uc1a_swarm_20_amrs.yaml sim_host
+ENV SCENARIO=scenarios/blue_ocean/uc1a_smoke_single_amr.yaml
+CMD ["sh", "-c", "uv run python -m sim_host \"$SCENARIO\""]

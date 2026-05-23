@@ -48,6 +48,18 @@ def _node_lookup(world: dict) -> dict:
     return nodes
 
 
+def _edge_actions(props: dict) -> list:
+    """Accept either a raw list-of-dicts or an RMF-style [type, value] pair."""
+    raw = props.get("actions")
+    if raw is None:
+        return []
+    if isinstance(raw, list) and raw and isinstance(raw[0], dict):
+        return list(raw)
+    if isinstance(raw, list) and len(raw) == 2 and isinstance(raw[1], list):
+        return list(raw[1])
+    return []
+
+
 def _edge_lookup(world: dict) -> dict:
     edges: dict = {}
     for level in world["levels"].values():
@@ -58,6 +70,7 @@ def _edge_lookup(world: dict) -> dict:
                 "max_speed": (props.get("max_speed") or [3, 1.0])[1],
                 "bidirectional": (props.get("bidirectional") or [4, False])[1],
                 "rotation_allowed": (props.get("rotation_allowed") or [4, True])[1],
+                "actions": _edge_actions(props),
             }
             edges[(a, b)] = payload
             if payload["bidirectional"]:
@@ -88,11 +101,18 @@ def expand_order(
     """Convert a high-level assign_order_request.order into a full VDA5050 Order.
 
     request_order has at minimum: header, order_id, order_update_id, node_sequence.
-    Output has nodes[] (with position + actions) and edges[].
+    Optional `base_count` splits the sequence into base (released:true) and
+    horizon (released:false) — a real Master would later "release" more of
+    the horizon via order updates with incremented orderUpdateId. Default is
+    all released.
+
+    Output has nodes[] (with position + actions + released flag) and edges[].
     """
     nodes_by_name = _node_lookup(world)
     edges_by_pair = _edge_lookup(world)
     sequence = request_order["node_sequence"]
+    base_count = int(request_order.get("base_count", len(sequence)))
+    base_count = max(0, min(base_count, len(sequence)))
 
     out_nodes = []
     out_edges = []
@@ -143,10 +163,11 @@ def expand_order(
                 "charge_type": charging_type,
             })
 
+        released = seq < base_count
         out_nodes.append({
             "nodeId": name,
             "sequenceId": seq,
-            "released": True,
+            "released": released,
             "nodePosition": {"x": n["x"], "y": n["y"], "theta": n["theta"], "mapId": world.get("map_id", "")},
             "actions": actions,
         })
@@ -154,15 +175,17 @@ def expand_order(
         if seq > 0:
             prev = sequence[seq - 1]
             edge_props = edges_by_pair.get((prev, name), {"max_speed": 1.0, "rotation_allowed": True})
+            # An edge is released only when *both* endpoints are released.
+            edge_released = (seq - 1 < base_count) and released
             out_edges.append({
                 "edgeId": f"{prev}->{name}",
                 "sequenceId": seq * 2 - 1,
-                "released": True,
+                "released": edge_released,
                 "startNodeId": prev,
                 "endNodeId": name,
                 "maxSpeed": edge_props["max_speed"],
                 "rotationAllowed": edge_props.get("rotation_allowed", True),
-                "actions": [],
+                "actions": list(edge_props.get("actions", [])),
             })
 
     return {
@@ -192,6 +215,11 @@ class VDA5050Master:
         self.roster_state = {serial: "OFFBOARD" for serial in self.roster}
         self.master_id = "master-blue-ocean"
         self.assignments: dict[str, dict] = {}
+        # Dedup table: serial → (orderId, orderUpdateId) of the last
+        # accepted assignment. A second assign_order_request for the same
+        # (orderId, updateId) is treated as a no-op so the auto-fired
+        # scenario stimulus and a user dispatch click don't double up.
+        self.last_accepted: dict[str, tuple[str, int]] = {}
 
     async def run(self) -> None:
         self.bus.publish(
@@ -262,14 +290,21 @@ class VDA5050Master:
             )
             return
 
+        order_id = req_order.get("order_id", "")
+        order_update_id = int(req_order.get("order_update_id", 0))
+        is_duplicate = self.last_accepted.get(serial) == (order_id, order_update_id)
+
         factsheet = self.roster[serial]
         charging_type = factsheet.get("charging", {}).get("type", "contactCharging")
         full_order = expand_order(req_order, self.world, self.loads, charging_type=charging_type)
 
         decision, reason = validate(factsheet, full_order)
+        if decision == "ACCEPTED" and is_duplicate:
+            reason = "duplicate (already accepted; not republishing)"
         self._emit_result(assignment_id, decision, reason, full_order)
-        if decision == "ACCEPTED":
+        if decision == "ACCEPTED" and not is_duplicate:
             self.assignments[assignment_id] = {"order": full_order, "serial": serial}
+            self.last_accepted[serial] = (order_id, order_update_id)
             self.bus.publish(f"order/{serial}", full_order, retain=True)
 
     def _emit_result(self, assignment_id: str, decision: str, reason: str, order: dict) -> None:

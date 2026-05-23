@@ -70,26 +70,52 @@ def _utc_now_iso() -> str:
 
 
 class AMR:
-    def __init__(self, bus: Bus, scenario: dict) -> None:
+    def __init__(self, bus: Bus, scenario: dict, serial: Optional[str] = None) -> None:
         self.bus = bus
         self.scenario = scenario
         self.world = scenario["world_data"]
         self.fleet = scenario["fleet_data"]
-        self.factsheet = self.fleet["agvs"][0]
         self.nodes = _build_nodes(self.world)
         self.map_id = self.world.get("map_id", "")
 
-        initial = scenario["initial_state"]["amrs"][0]
-        self.serial = initial["serial_number"]
+        initials = scenario["initial_state"]["amrs"]
+        if serial is None:
+            serial = initials[0]["serial_number"]
+        initial = next(a for a in initials if a["serial_number"] == serial)
+        self.factsheet = next(a for a in self.fleet["agvs"] if a["serial_number"] == serial)
+
+        self.serial = serial
         self.manufacturer = self.factsheet["manufacturer"]
-        self.pose = dict(self.nodes[initial["pose_node"]]["pose"])
+        # Initial pose may be expressed as either a pose_node reference
+        # (single-AMR demo) or raw x/y/theta (swarm scenarios where 20
+        # AMRs need unique starts not tied to named nodes).
+        if "pose_node" in initial:
+            self.pose = dict(self.nodes[initial["pose_node"]]["pose"])
+        else:
+            self.pose = {
+                "x": float(initial["x"]),
+                "y": float(initial["y"]),
+                "theta": float(initial.get("theta", 0.0)),
+            }
         self.mode = initial["mode"]
         self.carried_load: Optional[str] = None
         self.battery_pct: float = float(initial.get("battery_percent", 90.0))
 
-        load = scenario["initial_state"]["loads"][0]
-        self.load = load
-        self.load_pose = dict(self.nodes[load["at_node"]]["pose"])
+        # Optional load slot — only present in scenarios that pre-stage a cart
+        # for this AMR. Multi-AMR scenarios may have no loads or fewer loads
+        # than AMRs; the AMR handles either case.
+        loads = scenario["initial_state"].get("loads", [])
+        carried = initial.get("carried_load")
+        if carried:
+            self.load = next(l for l in loads if l["load_id"] == carried)
+            self.load_pose = dict(self.pose)
+            self.carried_load = carried
+        elif loads:
+            self.load = loads[0]
+            self.load_pose = dict(self.nodes[self.load["at_node"]]["pose"])
+        else:
+            self.load = {"load_id": "", "load_type": ""}
+            self.load_pose = {"x": 0.0, "y": 0.0, "theta": 0.0}
 
         self.order: Optional[dict] = None
         self.order_id: str = ""
@@ -103,6 +129,7 @@ class AMR:
         self._velocity_speed = 0.0
         self._paused = False
         self._cancel_requested = False
+        self._flashing = False         # set true while a flashLight action is RUNNING
         self._cancel_event: Optional[asyncio.Event] = None
         self._charging_event: Optional[asyncio.Event] = None
 
@@ -120,6 +147,7 @@ class AMR:
             "battery_percent": round(self.battery_pct, 1),
             "order_id": self.order_id,
             "last_node_id": self.last_node_id,
+            "flashing": self._flashing,
             "load": {
                 "load_id": self.load["load_id"],
                 "load_type": self.load["load_type"],
@@ -282,13 +310,21 @@ class AMR:
 
         try:
             async for order in order_sub:
+                is_update = (
+                    order.get("orderId") == self.order_id
+                    and order.get("orderUpdateId", 0) > self.order_update_id
+                )
                 self.order = order
                 self.order_id = order["orderId"]
                 self.order_update_id = order.get("orderUpdateId", 0)
-                self.last_node_sequence_id = -1
-                self.action_states = []
-                self._cancel_requested = False
-                self._cancel_event = asyncio.Event()
+                if not is_update:
+                    # Fresh order — reset progress. Updates preserve
+                    # last_node_sequence_id so the AMR resumes from where
+                    # it stopped at the previous horizon.
+                    self.last_node_sequence_id = -1
+                    self.action_states = []
+                    self._cancel_requested = False
+                    self._cancel_event = asyncio.Event()
                 await self._execute_order(order)
         finally:
             order_sub.close()
@@ -337,14 +373,44 @@ class AMR:
         for node in order["nodes"]:
             if self._cancel_requested:
                 break
+            # Skip nodes already executed (relevant on order updates that
+            # extend the base — we resume from after the previous horizon).
+            if node["sequenceId"] <= self.last_node_sequence_id:
+                continue
+            # Per VDA5050: AGV MUST NOT execute unreleased (horizon) nodes.
+            # A later orderUpdate would re-publish with released=true.
+            if not node.get("released", True):
+                break
 
             await self._wait_unpaused(dt)
             target_pose = node["nodePosition"]
             edge = self._edge_to(node)
             edge_speed = edge.get("maxSpeed") if edge else None
             rotation_allowed = edge.get("rotationAllowed", True) if edge else True
+            edge_actions = (edge or {}).get("actions", [])
+
+            # HARD-blocking edge actions stop the AGV at the start node.
+            for action in edge_actions:
+                if action.get("blockingType") == "HARD":
+                    await self._execute_action(action, node, dt)
+
+            # NONE / SOFT edge actions run in parallel with traversal.
+            soft_tasks: list[asyncio.Task] = []
+            for action in edge_actions:
+                bt = action.get("blockingType", "NONE")
+                if bt == "SOFT":
+                    soft_tasks.append(asyncio.create_task(self._execute_action(action, node, dt)))
+                elif bt == "NONE":
+                    asyncio.create_task(self._execute_action(action, node, dt))
+
             self.mode = "MOVING"
             await self._move_to(target_pose, dt, edge_speed, rotation_allowed)
+
+            # SOFT-blocking edge actions must finish before transitioning to
+            # the next state.
+            for t in soft_tasks:
+                if not t.done():
+                    await t
 
             self.last_node_id = node["nodeId"]
             self.last_node_sequence_id = node["sequenceId"]
@@ -391,6 +457,18 @@ class AMR:
             self._charging_event = asyncio.Event()
             # Charge until cancel or stopCharging; non-blocking on order completion.
             asyncio.create_task(self._charging_loop())
+        elif atype == "flashLight":
+            # VDA5050 well-known action. Duration parameter is in seconds.
+            params = {p["key"]: p["value"] for p in action.get("actionParameters", [])}
+            duration = float(params.get("duration", 1.5))
+            self._flashing = True
+            try:
+                await self._pause(duration, dt)
+            finally:
+                self._flashing = False
+        elif atype == "beep":
+            params = {p["key"]: p["value"] for p in action.get("actionParameters", [])}
+            await self._pause(float(params.get("duration", 0.5)), dt)
         else:
             await self._pause(0.5, dt)
 
